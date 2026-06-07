@@ -56,5 +56,5 @@ You can tweak the settings to fit your exact needs directly within n8n:
 
 ---
 
-Made with ❤️ by you. Happy Automating!
+Made with ❤️ by N.Krishna Kanth. Happy Automating!
 "# email-to-whataspp-notifier" 
