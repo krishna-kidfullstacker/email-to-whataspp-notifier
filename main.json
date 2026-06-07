@@ -1,0 +1,211 @@
+{
+    "name": "email-to-whatsapp notifier",
+    "nodes": [
+        {
+            "parameters": {
+                "modelId": {
+                    "__rl": true,
+                    "value": "models/gemini-2.5-flash",
+                    "mode": "list",
+                    "cachedResultName": "models/gemini-2.5-flash"
+                },
+                "messages": {
+                    "values": [
+                        {
+                            "content": "={{ $json.all_emails_text }}  \n\nread and short them up and to a perfect level where it is describing like from and body in it and any action required . "
+                        }
+                    ]
+                },
+                "builtInTools": {},
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.googleGemini",
+            "typeVersion": 1.2,
+            "position": [
+                528,
+                96
+            ],
+            "id": "b7a1a57e-69c2-41cb-b48b-07f9248e7aaf",
+            "name": "Message a model",
+            "credentials": {
+                "googlePalmApi": {
+                    "id": "QpgsadHpdRVHQ7Kl",
+                    "name": "Google Gemini(PaLM) Api account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "sendTo": "=your_recipient_email@example.com",
+                "subject": "response to your email",
+                "message": "={{ $json.content.parts[0].text }}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.2,
+            "position": [
+                864,
+                -16
+            ],
+            "id": "730e1ce5-5fb6-4fd6-bb2f-2e0b32ed4833",
+            "name": "Send a message",
+            "webhookId": "85224abb-12cb-4cb9-8b49-03109e3769ae",
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "LfFdo3OyHaG2chl2",
+                    "name": "Gmail OAuth2 API"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "triggerAtMinute": 30
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.3,
+            "position": [
+                -272,
+                112
+            ],
+            "id": "cb1acd39-46c5-4148-aa66-d31e1c217d0a",
+            "name": "Schedule Trigger"
+        },
+        {
+            "parameters": {
+                "operation": "getAll",
+                "limit": 5,
+                "filters": {
+                    "sender": "@yourdomain.com"
+                }
+            },
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.2,
+            "position": [
+                32,
+                96
+            ],
+            "id": "0e5e1e1f-b7ad-4e06-9b21-2fa35bae708e",
+            "name": "Get many messages",
+            "webhookId": "f0a7c346-53f6-4e98-b2c1-6b7d269ec8f1",
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "5XxHyWvrQA6zIWHX",
+                    "name": "Gmail account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const formattedEmails = [];\n\nfor (const item of $input.all()) {\n  const sender = item.json.From || \"Unknown Sender\";\n  const body = item.json.snippet || \"No content\";\n\n  formattedEmails.push(\n    `FROM: ${sender}\\nBODY: ${body}`\n  );\n}\n\nreturn [{\n  json: {\n    all_emails_text: formattedEmails.join(\"\\n\\n====================\\n\\n\")\n  }\n}];"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                320,
+                0
+            ],
+            "id": "d0abdfe5-e32f-4ef4-af5b-3892558f6798",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "operation": "send",
+                "phoneNumberId": "=YOUR_PHONE_NUMBER_ID",
+                "recipientPhoneNumber": "+1234567890",
+                "textBody": "={{ $json.content.parts[0].text }}",
+                "additionalFields": {}
+            },
+            "type": "n8n-nodes-base.whatsApp",
+            "typeVersion": 1.1,
+            "position": [
+                848,
+                240
+            ],
+            "id": "ffa68322-bc4f-4734-980e-b508d9194871",
+            "name": "Send message",
+            "webhookId": "e8991db6-880b-4125-b530-2ea1f21b7b18",
+            "credentials": {
+                "whatsAppApi": {
+                    "id": "YzegXumdxA6Rxojv",
+                    "name": "WhatsApp account 2"
+                }
+            }
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Message a model": {
+            "main": [
+                [
+                    {
+                        "node": "Send a message",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Send message",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Send a message": {
+            "main": [
+                []
+            ]
+        },
+        "Schedule Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Get many messages",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get many messages": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Code in JavaScript": {
+            "main": [
+                [
+                    {
+                        "node": "Message a model",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "versionId": "53720c43-2275-457a-93e3-59746d0e0fa4",
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "3f552d2df780868eee4dd652c81dd902d1928f863fb59d503cd1dd7f2b378bb5"
+    },
+    "id": "m0IPKxxsxskX1LIE",
+    "tags": []
+}
